@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CAPV: Ignore restarts of the vSphere CSI controller pod in the restarting pods check. Its `vsphere-syncer` container restarts a few times on some clusters since vsphere-csi-driver 3.5.0.
+- CAPV: Ignore restarts of the vSphere CSI controller pod in the restarting pods check. Its containers restart a few times when the API server cannot reach the Kyverno webhook while nodes roll.
 
 ## [7.9.1] - 2026-11-27
 
