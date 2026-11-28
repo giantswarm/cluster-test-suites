@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The `doesn't have restarting pods` check no longer fails on the number of restarts alone. A container with more than 2 restarts passes once it has been running for 5 minutes since its last start, or has completed, and fails with more than 10 restarts. Containers restart while a cluster comes up or its nodes roll, e.g. when the API server cannot reach the Kyverno webhook, and then stay up with a restart count that failed the check.
+- CAPV: Check the vSphere CSI controller pod for restarting containers again.
+
 ## [7.9.2] - 2026-11-28
 
 ### Changed

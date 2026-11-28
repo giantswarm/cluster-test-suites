@@ -187,10 +187,13 @@ func runBasic(cfg *TestConfig) {
 			for label, values := range cfg.IgnoredRestartedPodsLabelFilters {
 				filterLabels = append(filterLabels, fmt.Sprintf("%s notin (%s)", label, strings.Join(values, ",")))
 			}
+			for _, filter := range filterLabels {
+				logger.Log("Excluding pods with label %s", filter)
+			}
 
 			Eventually(
 				wait.ConsistentWaitCondition(
-					wait.AreNoPodsCrashLoopingWithFilter(state.GetContext(), wcClient, 2, filterLabels),
+					noPodsRestarting(state.GetContext(), wcClient, filterLabels),
 					10,
 					5*time.Second,
 				)).
