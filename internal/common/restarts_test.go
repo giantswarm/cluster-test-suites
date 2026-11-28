@@ -43,6 +43,15 @@ func TestRestartProblem(t *testing.T) {
 			status: corev1.ContainerStatus{RestartCount: 7, State: running(5 * time.Minute)},
 		},
 		{
+			name:   "at the limit of restarts, settled",
+			status: corev1.ContainerStatus{RestartCount: 10, State: running(6 * time.Minute)},
+		},
+		{
+			name:        "too many restarts, although running for long",
+			status:      corev1.ContainerStatus{RestartCount: 11, State: running(26 * time.Minute)},
+			wantProblem: true,
+		},
+		{
 			name: "many restarts, in back-off",
 			status: corev1.ContainerStatus{RestartCount: 4, State: corev1.ContainerState{
 				Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"},
@@ -71,7 +80,7 @@ func TestRestartProblem(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			problem := restartProblem(tc.status, now, maxUncheckedRestarts, restartSettleTime)
+			problem := restartProblem(tc.status, now, maxUncheckedRestarts, maxSettledRestarts, restartSettleTime)
 			if (problem != "") != tc.wantProblem {
 				t.Errorf("got problem %q, want a problem: %t", problem, tc.wantProblem)
 			}
