@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.9.2] - 2026-11-28
+
 ### Changed
 
 - CAPV: Ignore restarts of the vSphere CSI controller pod in the restarting pods check. Its `vsphere-syncer` container restarts a few times on some clusters since vsphere-csi-driver 3.5.0.
@@ -1631,7 +1633,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.1...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...HEAD
+[7.9.2]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.1...v7.9.2
 [7.9.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.0...v7.9.1
 [7.9.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.8.1...v7.9.0
 [7.8.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.8.0...v7.8.1
