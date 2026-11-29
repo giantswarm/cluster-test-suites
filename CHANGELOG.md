@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CAPVCD: Ignore restarts of the Cloud Director CSI controller pod in the restarting pods check. It exits when it can't log in to Cloud Director at start, which happens while cluster DNS isn't serving yet.
+
 ## [7.9.3] - 2026-11-29
 
 ### Fixed
