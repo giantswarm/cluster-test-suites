@@ -16,5 +16,12 @@ var _ = Describe("Basic upgrade test", Ordered, func() {
 	cfg.AutoScalingSupported = false
 	// Disabled until https://github.com/giantswarm/roadmap/issues/1037
 	cfg.GatewayAPISupported = false
+	cfg.IgnoredRestartedPodsLabelFilters = common.LabelFilter{
+		// The vSphere CSI controller writes its CRDs at every start. While nodes
+		// roll, the API server may not reach the Kyverno webhook for that call, the
+		// driver exits and its containers restart a few times.
+		// See https://github.com/giantswarm/giantswarm/issues/39351.
+		"app": []string{"vsphere-csi-controller"},
+	}
 	common.Run(cfg)
 })
