@@ -15,6 +15,7 @@ import (
 	capiconditions "sigs.k8s.io/cluster-api/util/conditions"
 	cr "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/giantswarm/cluster-standup-teardown/v6/pkg/values"
 	"github.com/giantswarm/clustertest/v5/pkg/application"
 	"github.com/giantswarm/clustertest/v5/pkg/client"
 	"github.com/giantswarm/clustertest/v5/pkg/logger"
@@ -55,6 +56,10 @@ type TestConfig struct {
 	ObservabilityBundleInstalled bool
 	SecurityBundleInstalled      bool
 	ControlPlaneType             string
+	// UpgradeValuesFn, if set, is called with the cluster app version the cluster is
+	// upgraded to and returns cluster values to merge into the existing ones for the
+	// upgrade, e.g. values that only that version knows. An empty string adds nothing.
+	UpgradeValuesFn func(clusterAppVersion string) (string, error)
 }
 
 func NewTestConfigWithDefaults() *TestConfig {
@@ -277,6 +282,18 @@ func Run(cfg *TestConfig) {
 
 			builtCluster, err := cluster.Build()
 			Expect(err).NotTo(HaveOccurred())
+
+			if cfg.UpgradeValuesFn != nil {
+				version := builtCluster.Cluster.App.Spec.Version
+				extra, err := cfg.UpgradeValuesFn(version)
+				Expect(err).NotTo(HaveOccurred())
+				if extra != "" {
+					logger.Log("Adding cluster values for the upgrade to cluster app version %s:\n%s", version, extra)
+					merged, err := values.Merge(builtCluster.Cluster.ConfigMap.Data["values"], extra)
+					Expect(err).NotTo(HaveOccurred())
+					builtCluster.Cluster.ConfigMap.Data["values"] = merged
+				}
+			}
 
 			_, err = state.GetFramework().ApplyBuiltCluster(applyCtx, builtCluster)
 			Expect(err).NotTo(HaveOccurred())

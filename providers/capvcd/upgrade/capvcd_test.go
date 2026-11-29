@@ -5,6 +5,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2" //nolint:staticcheck
 
+	"github.com/giantswarm/cluster-test-suites/v7/internal/capvcd"
 	"github.com/giantswarm/cluster-test-suites/v7/internal/common"
 	"github.com/giantswarm/cluster-test-suites/v7/internal/state"
 	"github.com/giantswarm/cluster-test-suites/v7/internal/timeout"
@@ -21,6 +22,8 @@ var _ = Describe("Basic upgrade test", Ordered, func() {
 	cfg := upgrade.NewTestConfigWithDefaults()
 	cfg.ControlPlaneNodesTimeout = 30 * time.Minute
 	cfg.WorkerNodesTimeout = 30 * time.Minute
+	// Nodes created during the upgrade announce their IP, see capvcd.UpgradeValues.
+	cfg.UpgradeValuesFn = capvcd.UpgradeValues
 
 	upgrade.Run(cfg)
 
