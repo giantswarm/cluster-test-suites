@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- CAPVCD upgrade suites: Enable `internal.unsolicitedArp.enabled` when upgrading to cluster-cloud-director 9.5.0 or newer, so nodes created during the upgrade announce their IP before joining. A new node often gets the IP of a node removed seconds before, the gateway keeps the removed node's MAC address for that IP for several minutes, and the join timed out after 5 minutes. Older versions don't know the value, so it is added at the upgrade instead of in the test values.
+
 ## [7.9.2] - 2026-11-28
 
 ### Changed
