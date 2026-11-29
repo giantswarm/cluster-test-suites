@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.9.4] - 2026-11-29
+
 ### Changed
 
 - CAPVCD: Ignore restarts of the Cloud Director CSI controller pod in the restarting pods check. It exits when it can't log in to Cloud Director at start, which happens while cluster DNS isn't serving yet.
@@ -1643,7 +1645,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...HEAD
+[7.9.4]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...v7.9.4
 [7.9.3]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...v7.9.3
 [7.9.2]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.1...v7.9.2
 [7.9.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.0...v7.9.1
