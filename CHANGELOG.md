@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Scale test: Use its own OCIRepository instead of sharing `<cluster>-hello-world-chart` with the hello world gateway test. That test deletes the OCIRepository in its last step, the scale test started in the same second and found it still terminating, so nothing was created and the scale HelmRelease waited 5 minutes for a source that no longer existed.
+
 ## [7.9.4] - 2026-11-29
 
 ### Changed
