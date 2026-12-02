@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.9.5] - 2026-12-02
+
 ### Fixed
 
 - Scale test: Use its own OCIRepository instead of sharing `<cluster>-hello-world-chart` with the hello world gateway test. That test deletes the OCIRepository in its last step, the scale test started in the same second and found it still terminating, so nothing was created and the scale HelmRelease waited 5 minutes for a source that no longer existed.
@@ -1649,7 +1651,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...HEAD
+[7.9.5]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...v7.9.5
 [7.9.4]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...v7.9.4
 [7.9.3]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...v7.9.3
 [7.9.2]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.1...v7.9.2
