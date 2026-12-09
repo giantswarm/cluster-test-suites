@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Check that network policies drop no traffic to or from `kube-system`, using Hubble flow metrics. Skipped on clusters that don't collect them.
+
 ## [7.9.5] - 2026-12-02
 
 ### Fixed
