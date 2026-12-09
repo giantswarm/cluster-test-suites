@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Update `cluster-standup-teardown` to v6.2.0, which collects Hubble flow metrics on test clusters.
+
 ### Added
 
 - Check that network policies drop no traffic to or from `kube-system`, using Hubble flow metrics. Skipped on clusters that don't collect them.
