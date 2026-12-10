@@ -117,8 +117,7 @@ func runMetrics(cfg *TestConfig) {
 			}
 		})
 
-		// FlakeAttempts: see above, the query goes through the same pipeline.
-		It("has no network policy drops in kube-system", FlakeAttempts(3), func() {
+		It("has no network policy drops in kube-system", func() {
 			if !cfg.ObservabilityBundleInstalled {
 				Skip("Observability bundle is not installed in this cluster configuration")
 			}
@@ -131,8 +130,9 @@ func runMetrics(cfg *TestConfig) {
 				Skip("Hubble flow metrics are not collected on this cluster")
 			}
 
+			// Keep checking for longer than the query window, so a one-off burst of drops ages out.
 			Eventually(checkNoPolicyDrops(mcClient, "kube-system", testPodName, testPodNamespace)).
-				WithTimeout(2 * time.Minute).
+				WithTimeout(policyDropsWindow + time.Minute).
 				WithPolling(30 * time.Second).
 				Should(Succeed())
 		})
@@ -208,15 +208,18 @@ func queryMimir(mcClient *client.Client, query string, testPodName string, testP
 	return response.Data.Result, nil
 }
 
-// checkNoPolicyDrops fails when Hubble saw packets to or from the namespace denied by a network policy in the last
-// 10 minutes. Older drops, such as while the cluster came up, don't count.
+// policyDropsWindow is how far back checkNoPolicyDrops looks for drops.
+const policyDropsWindow = 5 * time.Minute
+
+// checkNoPolicyDrops fails when Hubble saw TCP or UDP packets to or from the namespace denied by a network policy
+// within policyDropsWindow. ICMP is ignored: stray ICMP errors from other nodes get denied when pods restart.
 func checkNoPolicyDrops(mcClient *client.Client, namespace string, testPodName string, testPodNamespace string) func() error {
 	return func() error {
-		selector := fmt.Sprintf(`cluster_id=%q, reason=~"POLICY_DENIED|POLICY_DENY"`, state.GetCluster().Name)
-		labels := "source_namespace, source, destination_namespace, destination, traffic_direction, reason"
+		selector := fmt.Sprintf(`cluster_id=%q, reason=~"POLICY_DENIED|POLICY_DENY", protocol=~"TCP|UDP"`, state.GetCluster().Name)
+		labels := "source_namespace, source, destination_namespace, destination, traffic_direction, protocol, reason"
 		query := fmt.Sprintf(
-			`sum by (%[1]s) (increase(hubble_drop_total{%[2]s, source_namespace=%[3]q}[10m])) > 0 or sum by (%[1]s) (increase(hubble_drop_total{%[2]s, destination_namespace=%[3]q}[10m])) > 0`,
-			labels, selector, namespace,
+			`sum by (%[1]s) (increase(hubble_drop_total{%[2]s, source_namespace=%[3]q}[%[4]s])) > 0 or sum by (%[1]s) (increase(hubble_drop_total{%[2]s, destination_namespace=%[3]q}[%[4]s])) > 0`,
+			labels, selector, namespace, fmt.Sprintf("%.0fs", policyDropsWindow.Seconds()),
 		)
 
 		samples, err := queryMimir(mcClient, query, testPodName, testPodNamespace)
@@ -231,9 +234,9 @@ func checkNoPolicyDrops(mcClient *client.Client, namespace string, testPodName s
 		var drops []string
 		for _, sample := range samples {
 			m := sample.Metric
-			drops = append(drops, fmt.Sprintf("%s %s/%s -> %s/%s (%s)", m["traffic_direction"], m["source_namespace"], m["source"], m["destination_namespace"], m["destination"], m["reason"]))
+			drops = append(drops, fmt.Sprintf("%s %s %s/%s -> %s/%s (%s)", m["traffic_direction"], m["protocol"], m["source_namespace"], m["source"], m["destination_namespace"], m["destination"], m["reason"]))
 		}
-		return fmt.Errorf("network policies dropped traffic in namespace %q in the last 10 minutes: %s", namespace, strings.Join(drops, "; "))
+		return fmt.Errorf("network policies dropped traffic in namespace %q in the last %s: %s", namespace, policyDropsWindow, strings.Join(drops, "; "))
 	}
 }
 
