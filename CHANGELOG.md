@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.10.0] - 2026-12-10
+
 ### Changed
 
 - Update `cluster-standup-teardown` to v6.2.0, which collects Hubble flow metrics on test clusters.
@@ -1664,7 +1666,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.0...HEAD
+[7.10.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...v7.10.0
 [7.9.5]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...v7.9.5
 [7.9.4]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...v7.9.4
 [7.9.3]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...v7.9.3
