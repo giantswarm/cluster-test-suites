@@ -38,6 +38,9 @@ var _ = Describe("BYO CNI tests", func() {
 		// AKS manages the Azure Workload Identity webhook, and we have no control over when it gets deployed.
 		// It will crash loop for a while until our network policies get deployed.
 		"azure-workload-identity.io/system": []string{"true"},
+		// The Cilium hubble-generate-certs Job runs early during cluster creation and retries
+		// until it can reach the API server, so its pod can restart a few times before completing.
+		"k8s-app": []string{"hubble-generate-certs"},
 	}
 	common.Run(cfg)
 

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AKS BYO CNI: Ignore restarts of the Cilium `hubble-generate-certs` Job pods.
 - Apply all label filters of the restarting pods test. Only one of them was applied, so excluded pods such as the Azure Workload Identity webhook could still fail it.
 
 ## [7.9.5] - 2026-12-02
