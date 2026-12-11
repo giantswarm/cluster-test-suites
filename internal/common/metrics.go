@@ -124,14 +124,23 @@ func runMetrics(cfg *TestConfig) {
 
 			helper.SetResponsibleTeam(helper.TeamCabbage)
 
-			present, err := queryMimir(mcClient, fmt.Sprintf("count(hubble_policy_verdicts_total{cluster_id=%q})", state.GetCluster().Name), testPodName, testPodNamespace)
+			clusterID := state.GetCluster().Name
+			present, err := queryMimir(mcClient, fmt.Sprintf("count(hubble_policy_verdicts_total{cluster_id=%q})", clusterID), testPodName, testPodNamespace)
 			Expect(err).NotTo(HaveOccurred())
+			podContext := false
 			if len(present) == 0 {
-				Skip("Hubble flow metrics are not collected on this cluster")
+				// The Azure-managed Cilium of AKS with Advanced Container Networking Services has no policy metric,
+				// and its drop metric labels the pods as "namespace/pod".
+				present, err = queryMimir(mcClient, fmt.Sprintf("count(hubble_flows_processed_total{cluster_id=%q})", clusterID), testPodName, testPodNamespace)
+				Expect(err).NotTo(HaveOccurred())
+				if len(present) == 0 {
+					Skip("Hubble flow metrics are not collected on this cluster")
+				}
+				podContext = true
 			}
 
 			// Keep checking for longer than the query window, so a one-off burst of drops ages out.
-			Eventually(checkNoPolicyDrops(mcClient, "kube-system", testPodName, testPodNamespace)).
+			Eventually(checkNoPolicyDrops(mcClient, "kube-system", podContext, testPodName, testPodNamespace)).
 				WithTimeout(policyDropsWindow + time.Minute).
 				WithPolling(30 * time.Second).
 				Should(Succeed())
@@ -213,13 +222,21 @@ const policyDropsWindow = 5 * time.Minute
 
 // checkNoPolicyDrops fails when Hubble saw TCP or UDP packets to or from the namespace denied by a network policy
 // within policyDropsWindow. ICMP is ignored: stray ICMP errors from other nodes get denied when pods restart.
-func checkNoPolicyDrops(mcClient *client.Client, namespace string, testPodName string, testPodNamespace string) func() error {
+// With podContext, the drop metric has no namespace labels and names the pods as "namespace/pod" instead.
+func checkNoPolicyDrops(mcClient *client.Client, namespace string, podContext bool, testPodName string, testPodNamespace string) func() error {
 	return func() error {
 		selector := fmt.Sprintf(`cluster_id=%q, reason=~"POLICY_DENIED|POLICY_DENY", protocol=~"TCP|UDP"`, state.GetCluster().Name)
 		labels := "source_namespace, source, destination_namespace, destination, traffic_direction, protocol, reason"
+		sourceMatcher := fmt.Sprintf("source_namespace=%q", namespace)
+		destinationMatcher := fmt.Sprintf("destination_namespace=%q", namespace)
+		if podContext {
+			labels = "source, destination, protocol, reason"
+			sourceMatcher = fmt.Sprintf("source=~%q", namespace+"/.+")
+			destinationMatcher = fmt.Sprintf("destination=~%q", namespace+"/.+")
+		}
 		query := fmt.Sprintf(
-			`sum by (%[1]s) (increase(hubble_drop_total{%[2]s, source_namespace=%[3]q}[%[4]s])) > 0 or sum by (%[1]s) (increase(hubble_drop_total{%[2]s, destination_namespace=%[3]q}[%[4]s])) > 0`,
-			labels, selector, namespace, fmt.Sprintf("%.0fs", policyDropsWindow.Seconds()),
+			`sum by (%[1]s) (increase(hubble_drop_total{%[2]s, %[3]s}[%[5]s])) > 0 or sum by (%[1]s) (increase(hubble_drop_total{%[2]s, %[4]s}[%[5]s])) > 0`,
+			labels, selector, sourceMatcher, destinationMatcher, fmt.Sprintf("%.0fs", policyDropsWindow.Seconds()),
 		)
 
 		samples, err := queryMimir(mcClient, query, testPodName, testPodNamespace)
@@ -234,6 +251,10 @@ func checkNoPolicyDrops(mcClient *client.Client, namespace string, testPodName s
 		var drops []string
 		for _, sample := range samples {
 			m := sample.Metric
+			if podContext {
+				drops = append(drops, fmt.Sprintf("%s %s -> %s (%s)", m["protocol"], m["source"], m["destination"], m["reason"]))
+				continue
+			}
 			drops = append(drops, fmt.Sprintf("%s %s %s/%s -> %s/%s (%s)", m["traffic_direction"], m["protocol"], m["source_namespace"], m["source"], m["destination_namespace"], m["destination"], m["reason"]))
 		}
 		return fmt.Errorf("network policies dropped traffic in namespace %q in the last %s: %s", namespace, policyDropsWindow, strings.Join(drops, "; "))
