@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The kube-system network policy drop check also runs on AKS with Advanced Container Networking Services, which labels drops by pod.
+
 ## [7.10.1] - 2026-12-10
 
 ### Changed
