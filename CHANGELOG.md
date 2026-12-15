@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The kube-system network policy drop check also runs on AKS with Advanced Container Networking Services, which labels drops by pod.
 
+### Fixed
+
+- EKS upgrade tests no longer fail when a release only changes the Kubernetes patch version. That changes the generation of the control plane resource, but EKS only knows minor versions, so no control plane update starts.
+
 ## [7.10.1] - 2026-12-10
 
 ### Changed
