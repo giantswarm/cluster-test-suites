@@ -1,15 +1,15 @@
 # Managed in https://github.com/giantswarm/github/tree/main/repositories/override/cluster-test-suites/CODEOWNERS
 
 # Main / Shared
-* @giantswarm/team-tenet
-/common @giantswarm/team-phoenix @giantswarm/team-rocket
+* @giantswarm/team-octopus
+/common @giantswarm/team-octopus
 
 # Teams:
-/providers/capz @giantswarm/team-phoenix
-/providers/capa @giantswarm/team-phoenix
-/providers/capvcd @giantswarm/team-rocket
-/providers/capv @giantswarm/team-rocket
+/providers/capz @giantswarm/team-octopus
+/providers/capa @giantswarm/team-octopus
+/providers/capvcd @giantswarm/team-octopus
+/providers/capv @giantswarm/team-octopus
 
 # Futureproofing
-/providers/capo @giantswarm/team-rocket
-/providers/capg @giantswarm/team-phoenix
+/providers/capo @giantswarm/team-octopus
+/providers/capg @giantswarm/team-octopus
