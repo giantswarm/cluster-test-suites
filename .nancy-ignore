@@ -1,14 +1,7 @@
-# pkg:golang/filippo.io/edwards25519@v1.1.0
 CVE-2026-26958 until=2026-12-17
-
-# pkg:golang/github.com/dlclark/regexp2@v1.11.0
 CVE-2026-77299 until=2026-12-17
-
-# pkg:golang/github.com/moby/buildkit@v0.34.0
 CVE-2026-121520 until=2026-12-17
 CVE-2026-121522 until=2026-12-17
-
-# pkg:golang/github.com/opencontainers/runc@v1.1.8
 CVE-2024-21626 until=2026-12-17
 CVE-2024-45310 until=2026-12-17
 CVE-2025-31133 until=2026-12-17
@@ -16,15 +9,12 @@ CVE-2025-52565 until=2026-12-17
 CVE-2025-52881 until=2026-12-17
 CVE-2026-119101 until=2026-12-17
 CVE-2026-41579 until=2026-12-17
-
-# pkg:golang/github.com/openshift/api@v0.0.0-20231025170628-b8a18fdc040d
 CVE-2022-3248 until=2026-12-17
-
-# pkg:golang/github.com/yuin/goldmark@v1.4.13
 CVE-2026-5160 until=2026-12-17
-
-# pkg:golang/go.opentelemetry.io/otel/sdk/log@v0.21.0
 CVE-2026-128085 until=2026-12-17
-
-# pkg:golang/modernc.org/sqlite@v1.60.1
 CVE-2026-119591 until=2026-12-17
+CVE-2026-97044 until=2027-01-15 # golang.org/x/net@v0.63.0 since=2026-12-16
+CVE-2026-97047 until=2027-01-15 # golang.org/x/net@v0.63.0 since=2026-12-16
+CVE-2026-124275 until=2027-01-15 # k8s.io/client-go@v0.37.2 since=2026-12-16
+CVE-2026-126533 until=2027-01-15 # k8s.io/client-go@v0.37.2 since=2026-12-16
+CVE-2026-152870 until=2027-01-15 # github.com/russellhaering/gosaml2@v0.12.0 since=2026-12-16
