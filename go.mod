@@ -1,10 +1,10 @@
 module github.com/giantswarm/cluster-test-suites/v7
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/aquasecurity/trivy-operator v0.36.1
+	github.com/aquasecurity/trivy-operator v0.37.0
 	github.com/cert-manager/cert-manager v1.21.3
 	github.com/fluxcd/helm-controller/api v1.7.2
 	github.com/giantswarm/apiextensions-application v0.6.2
@@ -40,11 +40,11 @@ require (
 	github.com/aquasecurity/go-gem-version v0.0.0-20201115065557-8eed6fe000ce // indirect
 	github.com/aquasecurity/go-npm-version v0.0.3-0.20261005070944-1f16ed76cf11 // indirect
 	github.com/aquasecurity/go-pep440-version v0.0.2-0.20260224065243-f9bba28c51a4 // indirect
-	github.com/aquasecurity/go-version v0.0.1 // indirect
+	github.com/aquasecurity/go-version v0.0.2-0.20261021125215-0932f3a79fb3 // indirect
 	github.com/aquasecurity/table v1.11.0 // indirect
 	github.com/aquasecurity/tml v0.6.1 // indirect
-	github.com/aquasecurity/trivy v0.76.2 // indirect
-	github.com/aquasecurity/trivy-checks v1.12.2-0.20261012053351-ac85645895ed // indirect
+	github.com/aquasecurity/trivy v0.77.0 // indirect
+	github.com/aquasecurity/trivy-checks v1.12.2-0.20261130103318-671ed08f30d4 // indirect
 	github.com/aquasecurity/trivy-db v0.0.0-20261110091239-6748d2315661 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/beevik/etree v1.8.1 // indirect
@@ -147,6 +147,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/mitchellh/copystructure v1.2.0 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
+	github.com/mitchellh/hashstructure/v2 v2.0.2 // indirect
 	github.com/mitchellh/reflectwalk v1.0.2 // indirect
 	github.com/mittwald/go-helm-client v0.13.3 // indirect
 	github.com/moby/spdystream v0.5.1 // indirect
