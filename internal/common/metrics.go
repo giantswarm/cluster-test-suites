@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/giantswarm/clustertest/v5/pkg/client"
@@ -109,11 +110,40 @@ func runMetrics(cfg *TestConfig) {
 
 			metricsTimeout := state.GetTestTimeout(timeout.MimirMetrics, 10*time.Minute)
 			for _, metric := range metrics {
-				Eventually(checkMetricPresent(mcClient, metric, mimirUrl, testPodName, testPodNamespace)).
+				Eventually(checkMetricPresent(mcClient, metric, testPodName, testPodNamespace)).
 					WithTimeout(metricsTimeout).
 					WithPolling(10 * time.Second).
 					Should(Succeed())
 			}
+		})
+
+		It("has no network policy drops in kube-system", func() {
+			if !cfg.ObservabilityBundleInstalled {
+				Skip("Observability bundle is not installed in this cluster configuration")
+			}
+
+			helper.SetResponsibleTeam(helper.TeamCabbage)
+
+			clusterID := state.GetCluster().Name
+			present, err := queryMimir(mcClient, fmt.Sprintf("count(hubble_policy_verdicts_total{cluster_id=%q})", clusterID), testPodName, testPodNamespace)
+			Expect(err).NotTo(HaveOccurred())
+			podContext := false
+			if len(present) == 0 {
+				// The Azure-managed Cilium of AKS with Advanced Container Networking Services has no policy metric,
+				// and its drop metric labels the pods as "namespace/pod".
+				present, err = queryMimir(mcClient, fmt.Sprintf("count(hubble_flows_processed_total{cluster_id=%q})", clusterID), testPodName, testPodNamespace)
+				Expect(err).NotTo(HaveOccurred())
+				if len(present) == 0 {
+					Skip("Hubble flow metrics are not collected on this cluster")
+				}
+				podContext = true
+			}
+
+			// Keep checking for longer than the query window, so a one-off burst of drops ages out.
+			Eventually(checkNoPolicyDrops(mcClient, "kube-system", podContext, testPodName, testPodNamespace)).
+				WithTimeout(policyDropsWindow + time.Minute).
+				WithPolling(30 * time.Second).
+				Should(Succeed())
 		})
 
 		It("clean up test pod", func() {
@@ -127,58 +157,107 @@ func runMetrics(cfg *TestConfig) {
 	})
 }
 
-func checkMetricPresent(mcClient *client.Client, metric string, mimirUrl string, testPodName string, testPodNamespace string) func() error {
+func checkMetricPresent(mcClient *client.Client, metric string, testPodName string, testPodNamespace string) func() error {
 	return func() error {
 		query := fmt.Sprintf("absent(%[1]s{cluster_id=\"%[2]s\"}) or label_replace(vector(0), \"cluster_id\", \"%[2]s\", \"\", \"\")", metric, state.GetCluster().Name)
 
-		cmd := []string{"wget", "-O-", "-Y", "off", "--header", "X-Scope-OrgID: anonymous|giantswarm", fmt.Sprintf("%[1]s/api/v1/query?query=%[2]s", mimirUrl, url.QueryEscape(query))}
-		stdout, stderr, err := mcClient.ExecInPod(context.Background(), testPodName, testPodNamespace, "test", cmd)
+		samples, err := queryMimir(mcClient, query, testPodName, testPodNamespace)
 		if err != nil {
-			return fmt.Errorf("can't exec command in pod %s: %s (stderr: %q)", testPodName, err, stderr)
+			return err
+		}
+		if len(samples) != 1 {
+			return fmt.Errorf("unexpected count of results when running query %q (wanted 1, got %d)", query, len(samples))
 		}
 
-		// {"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1681718763.145,"1"]}]}}
-
-		type result struct {
-			Value []any
-		}
-
-		response := struct {
-			Status string
-			Data   struct {
-				ResultType string
-				Result     []result
-			}
-		}{}
-
-		err = json.Unmarshal([]byte(stdout), &response)
-		if err != nil {
-			return fmt.Errorf("can't parse mimir query output: %s (output: %q)", err, stdout)
-		}
-
-		if response.Status != "success" {
-			return fmt.Errorf("unexpected response status %q when running query %q (output: %q)", response.Status, query, stdout)
-		}
-
-		if response.Data.ResultType != "vector" {
-			return fmt.Errorf("unexpected response type %q when running query %q (wanted vector,  output: %q)", response.Status, query, stdout)
-		}
-
-		if len(response.Data.Result) != 1 {
-			return fmt.Errorf("unexpected count of results when running query %q (wanted 1, got %d; output: %q)", query, len(response.Data.Result), stdout)
-		}
-
-		// Second field of first result is the metric value. [1681718763.145,"1"] => "1"
-		str, ok := (response.Data.Result[0].Value[1]).(string)
+		// Second field of the sample is the value: [1681718763.145,"1"] => "1"
+		str, ok := samples[0].Value[1].(string)
 		if !ok {
-			return fmt.Errorf("cannot cast result value to string when running query %q (output: %q)", query, stdout)
+			return fmt.Errorf("cannot cast result value to string when running query %q", query)
 		}
 		if str != "0" {
-			return fmt.Errorf("unexpected value for query %q (wanted '0', got %q; output: %q)", query, str, stdout)
+			return fmt.Errorf("unexpected value for query %q (wanted '0', got %q)", query, str)
 		}
 
 		logger.Log("Metric %q was found", metric)
 		return nil
+	}
+}
+
+type mimirSample struct {
+	Metric map[string]string
+	Value  []any
+}
+
+// queryMimir runs an instant query from the test pod and returns the samples of the vector result.
+func queryMimir(mcClient *client.Client, query string, testPodName string, testPodNamespace string) ([]mimirSample, error) {
+	cmd := []string{"wget", "-O-", "-Y", "off", "--header", "X-Scope-OrgID: anonymous|giantswarm", fmt.Sprintf("%[1]s/api/v1/query?query=%[2]s", mimirUrl, url.QueryEscape(query))}
+	stdout, stderr, err := mcClient.ExecInPod(context.Background(), testPodName, testPodNamespace, "test", cmd)
+	if err != nil {
+		return nil, fmt.Errorf("can't exec command in pod %s: %s (stderr: %q)", testPodName, err, stderr)
+	}
+
+	response := struct {
+		Status string
+		Data   struct {
+			ResultType string
+			Result     []mimirSample
+		}
+	}{}
+	err = json.Unmarshal([]byte(stdout), &response)
+	if err != nil {
+		return nil, fmt.Errorf("can't parse mimir query output: %s (output: %q)", err, stdout)
+	}
+	if response.Status != "success" {
+		return nil, fmt.Errorf("unexpected response status %q when running query %q (output: %q)", response.Status, query, stdout)
+	}
+	if response.Data.ResultType != "vector" {
+		return nil, fmt.Errorf("unexpected response type %q when running query %q (wanted vector, output: %q)", response.Data.ResultType, query, stdout)
+	}
+
+	return response.Data.Result, nil
+}
+
+// policyDropsWindow is how far back checkNoPolicyDrops looks for drops.
+const policyDropsWindow = 5 * time.Minute
+
+// checkNoPolicyDrops fails when Hubble saw TCP or UDP packets to or from the namespace denied by a network policy
+// within policyDropsWindow. ICMP is ignored: stray ICMP errors from other nodes get denied when pods restart.
+// With podContext, the drop metric has no namespace labels and names the pods as "namespace/pod" instead.
+func checkNoPolicyDrops(mcClient *client.Client, namespace string, podContext bool, testPodName string, testPodNamespace string) func() error {
+	return func() error {
+		selector := fmt.Sprintf(`cluster_id=%q, reason=~"POLICY_DENIED|POLICY_DENY", protocol=~"TCP|UDP"`, state.GetCluster().Name)
+		labels := "source_namespace, source, destination_namespace, destination, traffic_direction, protocol, reason"
+		sourceMatcher := fmt.Sprintf("source_namespace=%q", namespace)
+		destinationMatcher := fmt.Sprintf("destination_namespace=%q", namespace)
+		if podContext {
+			labels = "source, destination, protocol, reason"
+			sourceMatcher = fmt.Sprintf("source=~%q", namespace+"/.+")
+			destinationMatcher = fmt.Sprintf("destination=~%q", namespace+"/.+")
+		}
+		query := fmt.Sprintf(
+			`sum by (%[1]s) (increase(hubble_drop_total{%[2]s, %[3]s}[%[5]s])) > 0 or sum by (%[1]s) (increase(hubble_drop_total{%[2]s, %[4]s}[%[5]s])) > 0`,
+			labels, selector, sourceMatcher, destinationMatcher, fmt.Sprintf("%.0fs", policyDropsWindow.Seconds()),
+		)
+
+		samples, err := queryMimir(mcClient, query, testPodName, testPodNamespace)
+		if err != nil {
+			return err
+		}
+		if len(samples) == 0 {
+			logger.Log("No network policy drops in namespace %q", namespace)
+			return nil
+		}
+
+		var drops []string
+		for _, sample := range samples {
+			m := sample.Metric
+			if podContext {
+				drops = append(drops, fmt.Sprintf("%s %s -> %s (%s)", m["protocol"], m["source"], m["destination"], m["reason"]))
+				continue
+			}
+			drops = append(drops, fmt.Sprintf("%s %s %s/%s -> %s/%s (%s)", m["traffic_direction"], m["protocol"], m["source_namespace"], m["source"], m["destination_namespace"], m["destination"], m["reason"]))
+		}
+		return fmt.Errorf("network policies dropped traffic in namespace %q in the last %s: %s", namespace, policyDropsWindow, strings.Join(drops, "; "))
 	}
 }
 

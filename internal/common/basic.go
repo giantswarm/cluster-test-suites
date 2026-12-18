@@ -187,6 +187,9 @@ func runBasic(cfg *TestConfig) {
 			for label, values := range cfg.IgnoredRestartedPodsLabelFilters {
 				filterLabels = append(filterLabels, fmt.Sprintf("%s notin (%s)", label, strings.Join(values, ",")))
 			}
+			// clustertest applies each filter as a separate label selector and only the last one wins,
+			// so pass all requirements as a single selector.
+			filterLabels = []string{strings.Join(filterLabels, ",")}
 
 			Eventually(
 				wait.ConsistentWaitCondition(

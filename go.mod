@@ -8,7 +8,7 @@ require (
 	github.com/cert-manager/cert-manager v1.21.3
 	github.com/fluxcd/helm-controller/api v1.7.2
 	github.com/giantswarm/apiextensions-application v0.6.2
-	github.com/giantswarm/cluster-standup-teardown/v6 v6.1.5
+	github.com/giantswarm/cluster-standup-teardown/v6 v6.2.0
 	github.com/giantswarm/clustertest/v5 v5.6.7
 	github.com/giantswarm/k8smetadata v0.26.0
 	github.com/gravitational/teleport/api v0.0.0-20260825163510-1283425b60ec

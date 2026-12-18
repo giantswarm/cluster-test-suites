@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.11.0] - 2026-12-15
+
+### Changed
+
+- The kube-system network policy drop check also runs on AKS with Advanced Container Networking Services, which labels drops by pod.
+
+### Fixed
+
+- EKS upgrade tests no longer fail when a release only changes the Kubernetes patch version. That changes the generation of the control plane resource, but EKS only knows minor versions, so no control plane update starts.
+
+## [7.10.1] - 2026-12-10
+
+### Changed
+
+- The kube-system network policy drop check ignores ICMP and one-off bursts of drops.
+
+## [7.10.0] - 2026-12-10
+
+### Changed
+
+- Update `cluster-standup-teardown` to v6.2.0, which collects Hubble flow metrics on test clusters.
+
+### Added
+
+- Check that network policies drop no traffic to or from `kube-system`, using Hubble flow metrics. Skipped on clusters that don't collect them.
+
+### Fixed
+
+- AKS BYO CNI: Ignore restarts of the Cilium `hubble-generate-certs` Job pods.
+- Apply all label filters of the restarting pods test. Only one of them was applied, so excluded pods such as the Azure Workload Identity webhook could still fail it.
+
 ## [7.9.5] - 2026-12-02
 
 ### Fixed
@@ -1651,7 +1682,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.11.0...HEAD
+[7.11.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.1...v7.11.0
+[7.10.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.0...v7.10.1
+[7.10.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...v7.10.0
 [7.9.5]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...v7.9.5
 [7.9.4]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...v7.9.4
 [7.9.3]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...v7.9.3
