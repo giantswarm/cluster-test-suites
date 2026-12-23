@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The EKS standard suite runs the cluster with authentication mode `API`, so nodes, Karpenter nodes and the tests only reach the cluster through EKS access entries.
+
 ## [7.11.0] - 2026-12-15
 
 ### Changed
