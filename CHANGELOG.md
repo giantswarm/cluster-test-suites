@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.12.0] - 2026-12-23
+
+### Changed
+
+- The EKS standard suite runs the cluster with authentication mode `API`, so nodes, Karpenter nodes and the tests only reach the cluster through EKS access entries.
+
 ## [7.11.0] - 2026-12-15
 
 ### Changed
@@ -1682,7 +1688,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.11.0...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.12.0...HEAD
+[7.12.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.11.0...v7.12.0
 [7.11.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.1...v7.11.0
 [7.10.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.0...v7.10.1
 [7.10.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...v7.10.0
