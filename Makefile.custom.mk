@@ -24,3 +24,8 @@ build-tests: ## Builds the test binaries and the ginkgo runner for the container
 	bin/ginkgo-host build --compilers=2 --ldflags="-s -w" -r ./providers
 	rm bin/ginkgo-host
 	go build -ldflags="-s -w" -o bin/ginkgo github.com/onsi/ginkgo/v2/ginkgo
+
+.PHONY: pack-tests
+pack-tests: ## Packs the test binaries and their test data for the container image.
+	@echo "====> $@"
+	tar -cf - bin providers | zstd -T4 -3 --long=27 -f -o tests.tar.zst

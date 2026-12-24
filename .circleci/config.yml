@@ -18,11 +18,17 @@ jobs:
           name: Build test binaries
           command: make build-tests
       - architect/go-cache-save
+      - run:
+          # The binaries share most of their content, so zstd packs them much
+          # faster and smaller than the workspace itself does.
+          name: Pack test binaries
+          command: |
+            apk add --no-cache zstd
+            make pack-tests
       - persist_to_workspace:
           root: .
           paths:
-            - bin
-            - providers
+            - tests.tar.zst
 
 workflows:
   test-and-push:
