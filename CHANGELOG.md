@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Report how often pods of the workload cluster got no IP at first (`POD_IP_ERRORS`), without failing the test suite.
+
 ### Fixed
 
 - Pull the image of the `crust-gather` debug pods from `gsoci.azurecr.io` instead of Docker Hub. Clusters in China can't pull from Docker Hub reliably, and collecting the node logs fails when the pods don't start.
