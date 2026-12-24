@@ -1,8 +1,10 @@
 package suite
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -621,25 +623,30 @@ func applyCrustGatherPolicyException(ctx context.Context, wcClusterName string) 
 const crustGatherDebugPodImage = "gsoci.azurecr.io/giantswarm/busybox:1.38.0"
 
 // crustGatherFullAttempts bounds the full-fidelity retry cascade in runCrustGather.
-// crust-gather's own retry policy for individual resource fetches is unbounded (only the
-// outer --duration stops a stuck fetch), and when --duration fires the archive is never
-// finalized -- so a single stuck resource discards everything collected so far, not just
-// that resource.
+// crust-gather's own retry policy for individual resource fetches is unbounded, only the
+// outer --duration stops a stuck fetch. When --duration fires, crust-gather pushes what it
+// collected so far and exits with an error, so another attempt may still get everything.
 const crustGatherFullAttempts = 3
 
 // runCrustGather executes crust-gather collect and pushes the snapshot to the OCI registry,
-// retrying up to crustGatherFullAttempts times. If every full-fidelity attempt fails, it makes
-// one last attempt without pod logs so a persistently unreachable node yields a resource/events
-// archive instead of nothing. Errors are logged but do not cause the test suite to fail.
-// Returns "ok" (full archive), "degraded" (archive without pod logs), or "failed" (no archive).
+// retrying up to crustGatherFullAttempts times. If no full-fidelity attempt pushed anything, it
+// makes one last attempt without pod logs so a persistently unreachable node yields a
+// resource/events archive instead of nothing. That attempt is skipped when a partial archive was
+// pushed, because it would replace the pod logs in it. Errors are logged but do not cause the
+// test suite to fail.
+// Returns "ok" (full archive), "partial" (archive cut short by the deadline), "degraded" (archive
+// without pod logs), or "failed" (no archive).
 func runCrustGather(label, kubeconfig, reference, username, password string, stripProxy bool, extraArgs ...string) string {
 	logger.Log("crust-gather: collecting %s snapshot -> %s", label, reference)
 
 	var lastErr error
+	partialPushed := false
 	for attempt := 1; attempt <= crustGatherFullAttempts; attempt++ {
 		logger.Log("crust-gather: %s attempt %d/%d", label, attempt, crustGatherFullAttempts)
-		if err := attemptCrustGather(label, attempt, kubeconfig, reference, username, password, stripProxy, extraArgs); err != nil {
+		partial, err := attemptCrustGather(label, attempt, kubeconfig, reference, username, password, stripProxy, extraArgs)
+		if err != nil {
 			lastErr = err
+			partialPushed = partialPushed || partial
 			logger.Log("crust-gather: %s attempt %d/%d failed: %v", label, attempt, crustGatherFullAttempts, err)
 			continue
 		}
@@ -647,9 +654,14 @@ func runCrustGather(label, kubeconfig, reference, username, password string, str
 		return "ok"
 	}
 
+	if partialPushed {
+		logger.Log("crust-gather: %s all %d attempts hit an error (%v), keeping the partial snapshot pushed to %s", label, crustGatherFullAttempts, lastErr, reference)
+		return "partial"
+	}
+
 	logger.Log("crust-gather: %s all %d attempts failed (%v), retrying once without pod logs", label, crustGatherFullAttempts, lastErr)
 	fallbackArgs := append(append([]string{}, extraArgs...), "--skip-logs-collection")
-	if err := attemptCrustGather(label, crustGatherFullAttempts+1, kubeconfig, reference, username, password, stripProxy, fallbackArgs); err != nil {
+	if _, err := attemptCrustGather(label, crustGatherFullAttempts+1, kubeconfig, reference, username, password, stripProxy, fallbackArgs); err != nil {
 		logger.Log("crust-gather: %s logs-skip fallback also failed, giving up: %v", label, err)
 		return "failed"
 	}
@@ -658,8 +670,9 @@ func runCrustGather(label, kubeconfig, reference, username, password string, str
 }
 
 // attemptCrustGather runs a single crust-gather collect invocation in its own working
-// directory. attemptNum is used only to keep each attempt's tmpDir unique.
-func attemptCrustGather(label string, attemptNum int, kubeconfig, reference, username, password string, stripProxy bool, extraArgs []string) error {
+// directory. attemptNum is used only to keep each attempt's tmpDir unique. When it returns an
+// error, the bool reports whether crust-gather pushed a partial archive nevertheless.
+func attemptCrustGather(label string, attemptNum int, kubeconfig, reference, username, password string, stripProxy bool, extraArgs []string) (bool, error) {
 	// The command timeout must be larger than the collection duration (5m)
 	// to allow time for the OCI push after collection finishes.
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Minute)
@@ -672,7 +685,7 @@ func attemptCrustGather(label string, attemptNum int, kubeconfig, reference, use
 	// use the default "crust-gather/" prefix for serve --reference to read them.
 	tmpDir, err := os.MkdirTemp("", fmt.Sprintf("crust-gather-%s-%d-", strings.ToLower(label), attemptNum))
 	if err != nil {
-		return fmt.Errorf("failed to create temp dir: %w", err)
+		return false, fmt.Errorf("failed to create temp dir: %w", err)
 	}
 	defer os.RemoveAll(tmpDir)
 
@@ -699,8 +712,9 @@ func attemptCrustGather(label string, attemptNum int, kubeconfig, reference, use
 
 	cmd := exec.CommandContext(ctx, "crust-gather", args...)
 	cmd.Dir = tmpDir
-	cmd.Stdout = GinkgoWriter
-	cmd.Stderr = GinkgoWriter
+	var output bytes.Buffer
+	cmd.Stdout = io.MultiWriter(GinkgoWriter, &output)
+	cmd.Stderr = cmd.Stdout
 	// For public endpoints, strip proxy env vars: a proxy in the environment triggers
 	// the disabled kube/http-proxy feature gate in crust-gather. For private endpoints
 	// the proxy is needed to route traffic through the VPN to the cluster API server.
@@ -708,7 +722,17 @@ func attemptCrustGather(label string, attemptNum int, kubeconfig, reference, use
 		cmd.Env = removeProxyEnv(os.Environ())
 	}
 
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		// A run that was killed may not have finished the push.
+		return ctx.Err() == nil && pushedPartialArchive(output.String()), err
+	}
+	return false, nil
+}
+
+// pushedPartialArchive reports whether the output of a failed crust-gather run shows that it
+// hit its --duration deadline and pushed what it had collected until then.
+func pushedPartialArchive(output string) bool {
+	return strings.Contains(output, "Deadline reached") && !strings.Contains(output, "Failed to write the archive")
 }
 
 // endpointLookupTimeout bounds each DNS lookup made by the hasPrivateEndpoint function.
