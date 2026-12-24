@@ -7,11 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.12.0] - 2026-12-23
+
+### Changed
+
+- The EKS standard suite runs the cluster with authentication mode `API`, so nodes, Karpenter nodes and the tests only reach the cluster through EKS access entries.
+
+## [7.11.0] - 2026-12-15
+
+### Changed
+
+- The kube-system network policy drop check also runs on AKS with Advanced Container Networking Services, which labels drops by pod.
+
+### Fixed
+
+- EKS upgrade tests no longer fail when a release only changes the Kubernetes patch version. That changes the generation of the control plane resource, but EKS only knows minor versions, so no control plane update starts.
+
+## [7.10.1] - 2026-12-10
+
+### Changed
+
+- The kube-system network policy drop check ignores ICMP and one-off bursts of drops.
+
+## [7.10.0] - 2026-12-10
+
+### Changed
+
+- Update `cluster-standup-teardown` to v6.2.0, which collects Hubble flow metrics on test clusters.
+
 ### Added
 
+- Check that network policies drop no traffic to or from `kube-system`, using Hubble flow metrics. Skipped on clusters that don't collect them.
+
+### Fixed
+
+- AKS BYO CNI: Ignore restarts of the Cilium `hubble-generate-certs` Job pods.
+- Apply all label filters of the restarting pods test. Only one of them was applied, so excluded pods such as the Azure Workload Identity webhook could still fail it.
+
+## [7.9.5] - 2026-12-02
+
+### Fixed
+
+- Scale test: Use its own OCIRepository instead of sharing `<cluster>-hello-world-chart` with the hello world gateway test. That test deletes the OCIRepository in its last step, the scale test started in the same second and found it still terminating, so nothing was created and the scale HelmRelease waited 5 minutes for a source that no longer existed.
+
+## [7.9.4] - 2026-11-29
+
+### Changed
+
+- CAPVCD: Ignore restarts of the Cloud Director CSI controller pod in the restarting pods check. It exits when it can't log in to Cloud Director at start, which happens while cluster DNS isn't serving yet.
+
+## [7.9.3] - 2026-11-29
+
+### Fixed
+
+- CAPVCD upgrade suites: Enable `internal.unsolicitedArp.enabled` when upgrading to cluster-cloud-director 9.5.0 or newer, so nodes created during the upgrade announce their IP before joining. A new node often gets the IP of a node removed seconds before, the gateway keeps the removed node's MAC address for that IP for several minutes, and the join timed out after 5 minutes. Older versions don't know the value, so it is added at the upgrade instead of in the test values.
+
+## [7.9.2] - 2026-11-28
+
+### Changed
+
+- CAPV: Ignore restarts of the vSphere CSI controller pod in the restarting pods check. Its containers restart a few times when the API server cannot reach the Kyverno webhook while nodes roll.
+
+## [7.9.1] - 2026-11-27
+
+### Fixed
+
+- Standard suites: Drop trivy from the dependencies of trivy-operator in the form the security-bundle of the release under test accepts. security-bundle 2.5.0 turned `dependsOn` into a map and rejects the list the test values had, so the bundle and everything depending on `kyverno-crds` was never installed.
+
+## [7.9.0] - 2026-11-23
+
+### Added
+
+- CAPA: Add `clusterwide-deny` suite, which creates the cluster with the network-policies clusterwide deny on and runs the common checks under it. Releases with network-policies older than 0.6.0 skip it before a cluster is built.
 - Report Trivy Operator compliance benchmark findings (CIS, NSA, PSS) from the workload cluster in the common test suite. Report-only: findings are logged but never fail the suite, and the check skips gracefully when the security-bundle or trivy-operator compliance scanning is not enabled.
 - Enable trivy-operator with cluster compliance scanning in the test cluster values of the capa, capz, capv, capvcd, capmox and eks standard suites (AKS is left out for now) so the compliance spec gets findings to report. The trivy server app and the vulnerability scanner stay disabled (not needed for compliance reports), and the compliance cron is tightened to every 5 minutes so reports are available within the test window.
-- capz/standard: Run with 3 worker nodes instead of 2 — the default pool has no CPU headroom left for the compliance scanners.
 - eks/standard: Run the security-bundle app checks. The `SecurityBundleInstalled = false` flag was stale — EKS releases ship the security-bundle.
 - CAPZ: Enable autoscaling tests for releases with autoscaling support (v35.2.1+ on v35, v36.1.1+ on v36, and v37+).
 - eks: Add a Karpenter node pool to the standard suite and enable the scale test, with a fixed-size managed node group so that only Karpenter can add nodes.
@@ -33,6 +102,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Remove the `ExternalDnsSupported` test config toggle, which no test reads.
+
+### Fixed
+
+- Expect between `minSize` and `maxSize` worker nodes for an autoscaled node pool even if it also sets `replicas`, since the cluster autoscaler may scale it down to `minSize`
 
 ## [7.8.1] - 2026-11-02
 
@@ -1619,7 +1692,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.8.1...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.12.0...HEAD
+[7.12.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.11.0...v7.12.0
+[7.11.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.1...v7.11.0
+[7.10.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.0...v7.10.1
+[7.10.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.5...v7.10.0
+[7.9.5]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.4...v7.9.5
+[7.9.4]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.3...v7.9.4
+[7.9.3]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.2...v7.9.3
+[7.9.2]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.1...v7.9.2
+[7.9.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.9.0...v7.9.1
+[7.9.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.8.1...v7.9.0
 [7.8.1]: https://github.com/giantswarm/cluster-test-suites/compare/v7.8.0...v7.8.1
 [7.8.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.7.5...v7.8.0
 [7.7.5]: https://github.com/giantswarm/cluster-test-suites/compare/v7.7.4...v7.7.5
