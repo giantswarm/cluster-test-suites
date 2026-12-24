@@ -4,6 +4,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27 AS build-tests
 
 ARG TARGETOS
 ARG TARGETARCH
+# repo: crust-gather/crust-gather
 ARG CRUST_GATHER_VERSION=0.18.0
 RUN curl -sSfL \
     "https://github.com/crust-gather/crust-gather/releases/download/v${CRUST_GATHER_VERSION}/kubectl-crust-gather_${CRUST_GATHER_VERSION}_linux_${TARGETARCH}.tar.gz" \
