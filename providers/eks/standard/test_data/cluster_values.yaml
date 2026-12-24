@@ -3,6 +3,12 @@ global:
   providerSpecific:
     awsClusterRoleIdentityName: giantswarm-grizzly-wc-e2e-eks
 
+  # In API mode EKS ignores the aws-auth ConfigMap, so the managed node group, the Karpenter node
+  # from the scale test and the test framework itself only get in through EKS access entries.
+  # cluster-eks versions without access entries ignore the key and stay on aws-auth.
+  controlPlane:
+    authenticationMode: API
+
   # Like in capa/standard, add a Karpenter node pool next to the managed node group. The fixed
   # size of `nodepool-0` ensures that only Karpenter can add the extra node that the scale test needs.
   # Requires an EKS release with `cluster-eks` >= v3.1.0 and `karpenter` >= v2.5.0.
