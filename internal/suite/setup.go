@@ -497,6 +497,7 @@ func collectCrustGatherSnapshots(suiteSlug string) {
 		defer os.Remove(wcKubeconfigPath)
 		applyCrustGatherPolicyException(wcCtx, clusterName)
 		wcResult = runCrustGather("WC", wcKubeconfigPath, wcReference, username, password, !wcPrivate,
+			"--debug-pod-image", crustGatherDebugPodImage,
 			"--exclude-kind", "Lease",
 			"--exclude-kind", "EndpointSlice",
 			"--exclude-kind", "ControllerRevision")
@@ -616,6 +617,10 @@ func applyCrustGatherPolicyException(ctx context.Context, wcClusterName string) 
 	}
 	logger.Log("crust-gather: applied Kyverno PolicyException for debug pods on WC")
 }
+
+// crustGatherDebugPodImage is the image of the pods that collect the node logs. By default
+// crust-gather uses busybox from Docker Hub, which clusters in China can't pull reliably.
+const crustGatherDebugPodImage = "gsoci.azurecr.io/giantswarm/busybox:1.38.0"
 
 // crustGatherFullAttempts bounds the full-fidelity retry cascade in runCrustGather.
 // crust-gather's own retry policy for individual resource fetches is unbounded, only the
