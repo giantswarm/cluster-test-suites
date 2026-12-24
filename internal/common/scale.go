@@ -64,7 +64,9 @@ func runScale(autoScalingSupported bool) {
 
 			replicaCount = len(nodes.Items) + 1
 
-			ociRepoName = fmt.Sprintf("%s-hello-world-chart", clusterName)
+			// Not shared with the hello world gateway test: that test deletes its OCIRepository just before
+			// this one starts, and creating a source that is still terminating succeeds without creating it.
+			ociRepoName = fmt.Sprintf("%s-scale-hello-world-chart", clusterName)
 			err = helmrelease.EnsureOCIRepository(ctx, state.GetFramework().MC(), ociRepoName, namespace, "hello-world")
 			Expect(err).To(BeNil())
 

@@ -3,6 +3,12 @@ global:
   providerSpecific:
     awsClusterRoleIdentityName: giantswarm-grizzly-wc-e2e-eks
 
+  # In API mode EKS ignores the aws-auth ConfigMap, so the managed node group, the Karpenter node
+  # from the scale test and the test framework itself only get in through EKS access entries.
+  # cluster-eks versions without access entries ignore the key and stay on aws-auth.
+  controlPlane:
+    authenticationMode: API
+
   # Like in capa/standard, add a Karpenter node pool next to the managed node group. The fixed
   # size of `nodepool-0` ensures that only Karpenter can add the extra node that the scale test needs.
   # Requires an EKS release with `cluster-eks` >= v3.1.0 and `karpenter` >= v2.5.0.
@@ -51,13 +57,9 @@ global:
           # always provide.
           trivyOperator:
             enabled: true
-            # The security-bundle defaults this to [cilium, kyverno-crds,
-            # trivy]. With the trivy server disabled its HelmRelease never
-            # exists, so drop it from the dependencies or trivy-operator
-            # would wait for it forever.
-            dependsOn:
-              - cilium
-              - kyverno-crds
+            # The suite setup drops trivy from the dependencies of
+            # trivy-operator (internal/suite/trivy.go), as the form of
+            # `dependsOn` depends on the security-bundle version.
         userConfig:
           trivyOperator:
             configMap:

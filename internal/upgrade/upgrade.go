@@ -7,14 +7,17 @@ import (
 	"sort"
 	"time"
 
+	"github.com/Masterminds/semver/v3"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
 	kubeadm "sigs.k8s.io/cluster-api/api/controlplane/kubeadm/v1beta2"
 	capi "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	capiconditions "sigs.k8s.io/cluster-api/util/conditions"
 	cr "sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/giantswarm/cluster-standup-teardown/v6/pkg/values"
 	"github.com/giantswarm/clustertest/v5/pkg/application"
 	"github.com/giantswarm/clustertest/v5/pkg/client"
 	"github.com/giantswarm/clustertest/v5/pkg/logger"
@@ -55,6 +58,10 @@ type TestConfig struct {
 	ObservabilityBundleInstalled bool
 	SecurityBundleInstalled      bool
 	ControlPlaneType             string
+	// UpgradeValuesFn, if set, is called with the cluster app version the cluster is
+	// upgraded to and returns cluster values to merge into the existing ones for the
+	// upgrade, e.g. values that only that version knows. An empty string adds nothing.
+	UpgradeValuesFn func(clusterAppVersion string) (string, error)
 }
 
 func NewTestConfigWithDefaults() *TestConfig {
@@ -110,11 +117,26 @@ func controlPlaneUpdateSpecForType(cpType string) (controlPlaneUpdateSpec, bool)
 	}
 }
 
+// kubernetesMinorVersion returns the "major.minor" part of spec.version of a control plane resource, or an empty string
+// if it has no version that can be parsed.
+func kubernetesMinorVersion(controlPlane *unstructured.Unstructured) string {
+	version, found, err := unstructured.NestedString(controlPlane.Object, "spec", "version")
+	if err != nil || !found {
+		return ""
+	}
+	parsed, err := semver.NewVersion(version)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%d.%d", parsed.Major(), parsed.Minor())
+}
+
 func Run(cfg *TestConfig) {
 	Context("upgrade", func() {
 		var cluster *application.Cluster
 		var wcClient *client.Client
 		var preUpgradeControlPlaneResourceGeneration int64
+		var preUpgradeKubernetesMinorVersion string
 		var initialNodes map[string]nodeInfo
 		var initialNodeCount int
 
@@ -128,6 +150,7 @@ func Run(cfg *TestConfig) {
 			Expect(kcpErr).NotTo(HaveOccurred())
 			if preUpgradeControlPlane != nil {
 				preUpgradeControlPlaneResourceGeneration = preUpgradeControlPlane.GetGeneration()
+				preUpgradeKubernetesMinorVersion = kubernetesMinorVersion(preUpgradeControlPlane)
 			}
 
 			wcClient, err = state.GetFramework().WC(cluster.Name)
@@ -278,6 +301,18 @@ func Run(cfg *TestConfig) {
 			builtCluster, err := cluster.Build()
 			Expect(err).NotTo(HaveOccurred())
 
+			if cfg.UpgradeValuesFn != nil {
+				version := builtCluster.Cluster.App.Spec.Version
+				extra, err := cfg.UpgradeValuesFn(version)
+				Expect(err).NotTo(HaveOccurred())
+				if extra != "" {
+					logger.Log("Adding cluster values for the upgrade to cluster app version %s:\n%s", version, extra)
+					merged, err := values.Merge(builtCluster.Cluster.ConfigMap.Data["values"], extra)
+					Expect(err).NotTo(HaveOccurred())
+					builtCluster.Cluster.ConfigMap.Data["values"] = merged
+				}
+			}
+
 			_, err = state.GetFramework().ApplyBuiltCluster(applyCtx, builtCluster)
 			Expect(err).NotTo(HaveOccurred())
 
@@ -303,6 +338,7 @@ func Run(cfg *TestConfig) {
 			numberOfChecks := 18
 			waitBetweenChecks := 10 * time.Second
 			controlPlaneUpdateStarted := false
+			kubernetesMinorVersionChanged := true
 
 			for i := 0; i < numberOfChecks; i++ {
 				controlPlane, err := state.GetFramework().GetControlPlaneResource(state.GetContext(), cluster.Name, cluster.GetNamespace())
@@ -315,6 +351,7 @@ func Run(cfg *TestConfig) {
 				if controlPlane.GetGeneration() == preUpgradeControlPlaneResourceGeneration {
 					Skip("Control plane resource generation did not change, skipping rolling update test")
 				}
+				kubernetesMinorVersionChanged = kubernetesMinorVersion(controlPlane) != preUpgradeKubernetesMinorVersion
 
 				// The generation changed, so a roll is expected. A fast controller can complete the
 				// roll before we ever observe the in-progress condition. Treat an already-satisfied
@@ -338,6 +375,12 @@ func Run(cfg *TestConfig) {
 				}
 
 				time.Sleep(waitBetweenChecks)
+			}
+
+			if !controlPlaneUpdateStarted && cfg.ControlPlaneType == ControlPlaneTypeAWSManaged && !kubernetesMinorVersionChanged {
+				// EKS only knows minor versions of Kubernetes. A new patch version in spec.version changes the
+				// generation of the control plane resource, but there is nothing for EKS to update.
+				Skip(fmt.Sprintf("Control plane resource generation changed, but the Kubernetes minor version is still %s and no EKS control plane update started, skipping rolling update test", preUpgradeKubernetesMinorVersion))
 			}
 
 			if !controlPlaneUpdateStarted {

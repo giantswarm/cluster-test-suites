@@ -187,6 +187,9 @@ func runBasic(cfg *TestConfig) {
 			for label, values := range cfg.IgnoredRestartedPodsLabelFilters {
 				filterLabels = append(filterLabels, fmt.Sprintf("%s notin (%s)", label, strings.Join(values, ",")))
 			}
+			// clustertest applies each filter as a separate label selector and only the last one wins,
+			// so pass all requirements as a single selector.
+			filterLabels = []string{strings.Join(filterLabels, ",")}
 
 			Eventually(
 				wait.ConsistentWaitCondition(
@@ -296,8 +299,8 @@ func CheckWorkerNodesReady(ctx context.Context, wcClient *client.Client, values 
 	minNodes := 0
 	maxNodes := 0
 	for _, pool := range values.NodePools {
-		// MachineDeployment node pool
-		if pool.Replicas > 0 {
+		// MachineDeployment node pool without autoscaling. An unset `maxSize` parses as 0.
+		if pool.Replicas > 0 && pool.MaxSize == 0 {
 			minNodes += pool.Replicas
 			maxNodes += pool.Replicas
 			continue
@@ -312,7 +315,7 @@ func CheckWorkerNodesReady(ctx context.Context, wcClient *client.Client, values 
 			continue
 		}
 
-		// MachinePool node pool
+		// MachinePool node pool, or autoscaled MachineDeployment
 		minNodes += pool.MinSize
 		maxNodes += pool.MaxSize
 	}
