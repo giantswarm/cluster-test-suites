@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Report how often pods of the workload cluster got no IP at first (`POD_IP_ERRORS`), without failing the test suite.
+
 ### Fixed
 
 - Keep a partial `crust-gather` snapshot when all attempts hit the deadline, instead of replacing it with one that has no pod logs.

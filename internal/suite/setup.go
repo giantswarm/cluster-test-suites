@@ -318,6 +318,8 @@ func SetupWithOptions(isUpgrade bool, clusterBuilder cb.ClusterBuilder, opts []O
 			return
 		}
 
+		reportPodIPErrors()
+
 		// Only collect crust-gather snapshots when there is a failure — either a spec
 		// failed or BeforeSuite failed (e.g. cluster standup or app install timed out).
 		// Snapshots are large and expensive to push, so we skip them on green runs.
