@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bump `crust-gather` to `0.18.0`. A collection that hits its `--duration` deadline now writes and pushes what it already gathered, instead of discarding the whole archive.
+- Renovate updates the `crust-gather` version in the `Dockerfile`.
+- Update Go dependencies, including Cluster API to `v1.15.1`, `ginkgo` to `v2.38.0` and `clustertest` to `v5.6.8`.
 - The test binaries are compiled in their own CI job with a Go build cache instead of in the `Dockerfile`, and without debug data, to build the container image faster.
 
 ## [7.12.0] - 2026-12-23
