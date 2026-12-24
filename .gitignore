@@ -1,4 +1,6 @@
 **/*.test
+/bin/
+/tests.tar.zst
 
 # ide
 .idea/

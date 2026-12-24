@@ -3,14 +3,38 @@ version: 2.1
 orbs:
   architect: giantswarm/architect@10.21.0
 
+jobs:
+  # Compiled here instead of in the Dockerfile, because the remote Docker engine
+  # starts without a Go build cache and has only two CPUs.
+  build-tests:
+    executor: architect/architect
+    resource_class: large
+    # The path ends up in the source locations of test failures.
+    working_directory: /app
+    steps:
+      - checkout
+      - architect/go-cache-restore
+      - run:
+          name: Build test binaries
+          command: make build-tests
+      - architect/go-cache-save
+      - run:
+          # The binaries share most of their content, so zstd packs them much
+          # faster and smaller than the workspace itself does.
+          name: Pack test binaries
+          command: |
+            apk add --no-cache zstd
+            make pack-tests
+      - persist_to_workspace:
+          root: .
+          paths:
+            - tests.tar.zst
+
 workflows:
   test-and-push:
     jobs:
-      - architect/push-to-registries:
-          context: architect
-          name: push-to-registries
-          platforms: "linux/amd64"
-          filters:
+      - build-tests:
+          filters: &filters
             # Trigger the job also on git tag.
             tags:
               only: /^v.*/
@@ -18,5 +42,12 @@ workflows:
               ignore:
                 - main
                 - master
+      - architect/push-to-registries:
+          context: architect
+          name: push-to-registries
+          requires:
+            - build-tests
+          platforms: "linux/amd64"
+          filters: *filters
           registries-data: |-
             public gsoci.azurecr.io ACR_GSOCI_USERNAME ACR_GSOCI_PASSWORD true
