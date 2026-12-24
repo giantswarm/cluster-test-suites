@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bump `crust-gather` to `0.18.0`. A collection that hits its `--duration` deadline now writes and pushes what it already gathered, instead of discarding the whole archive.
+
 ## [7.12.0] - 2026-12-23
 
 ### Changed
@@ -89,10 +93,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - eks: Deploy `aws-lb-controller-bundle` in the Gateway API tests, since the Envoy Service of the Gateway uses the `service.k8s.aws/nlb` load balancer class, which only the AWS Load Balancer Controller serves.
 
 ### Changed
-
-- Bump `crust-gather` to `0.18.0`. A collection that hits its `--duration` deadline now writes and pushes what it already gathered, instead of discarding the whole archive.
-
-### Fixed
 
 - Skip Karpenter-backed MachinePools in the "all machine pools ready and running" check, since they have zero replicas while no pods are pending.
 - Report why the `giantswarm-default` Gateway is not Programmed, and log its Envoy Services, Deployments, and GatewayClasses if the check times out.
