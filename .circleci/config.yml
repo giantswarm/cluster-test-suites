@@ -9,6 +9,8 @@ jobs:
   build-tests:
     executor: architect/architect
     resource_class: large
+    # The path ends up in the source locations of test failures.
+    working_directory: /app
     steps:
       - checkout
       - architect/go-cache-restore

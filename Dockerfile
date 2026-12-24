@@ -1,5 +1,6 @@
 # The test binaries come from `make build-tests`, which CI runs with a Go build
-# cache before it builds this image.
+# cache before it builds this image. They are linux/amd64, so build the image with
+# `--platform linux/amd64` on other machines.
 FROM buildpack-deps:bookworm-curl AS download
 
 ARG TARGETARCH
