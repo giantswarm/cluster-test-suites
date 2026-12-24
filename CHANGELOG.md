@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.14.0] - 2026-12-24
+
 ### Added
 
 - Report how often pods of the workload cluster got no IP at first (`POD_IP_ERRORS`), without failing the test suite.
@@ -1712,7 +1714,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Example common tests
 - Dockerfile for running tests in CI
 
-[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.13.0...HEAD
+[Unreleased]: https://github.com/giantswarm/cluster-test-suites/compare/v7.14.0...HEAD
+[7.14.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.13.0...v7.14.0
 [7.13.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.12.0...v7.13.0
 [7.12.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.11.0...v7.12.0
 [7.11.0]: https://github.com/giantswarm/cluster-test-suites/compare/v7.10.1...v7.11.0
