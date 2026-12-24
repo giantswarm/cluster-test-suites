@@ -5,7 +5,7 @@ FROM buildpack-deps:bookworm-curl AS download
 
 ARG TARGETARCH
 # repo: crust-gather/crust-gather
-ARG CRUST_GATHER_VERSION=0.18.0
+ARG CRUST_GATHER_VERSION=0.18.2
 RUN curl -sSfL \
     "https://github.com/crust-gather/crust-gather/releases/download/v${CRUST_GATHER_VERSION}/kubectl-crust-gather_${CRUST_GATHER_VERSION}_linux_${TARGETARCH}.tar.gz" \
     | tar -xz -C /tmp
