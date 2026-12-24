@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Turn off the Ingress of the scale test on EKS, as on CAPA. When the gateway API test failed, the AWS Load Balancer Controller stayed installed and refused the Ingress, so the scale test failed too.
+- Keep a partial `crust-gather` snapshot when all attempts hit the deadline, instead of replacing it with one that has no pod logs.
 - Pull the image of the `crust-gather` debug pods from `gsoci.azurecr.io` instead of Docker Hub. Clusters in China can't pull from Docker Hub reliably, and collecting the node logs fails when the pods don't start.
 
 ## [7.13.0] - 2026-12-24
