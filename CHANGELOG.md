@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bump `crust-gather` to `0.18.0`. A collection that hits its `--duration` deadline now writes and pushes what it already gathered, instead of discarding the whole archive.
+- Renovate updates the `crust-gather` version in the `Dockerfile`.
+- Update Go dependencies, including Cluster API to `v1.15.1`, `ginkgo` to `v2.38.0` and `clustertest` to `v5.6.8`.
+
 ### Fixed
 
 - Keep the VPN proxy for a cluster whose API server endpoint is a public DNS name pointing at a private address. The endpoint name is now resolved, and every returned address is checked against the RFC1918 ranges. A name that no longer resolves falls back to a short list of domains known to serve private addresses. Azure private clusters, such as the ones in the `capz-private` and `capv-on-capz` suites, could not produce a `crust-gather` snapshot without this.
