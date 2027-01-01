@@ -1,20 +1,8 @@
-CVE-2026-26958 until=2026-12-17
-CVE-2026-77299 until=2026-12-17
-CVE-2026-121520 until=2026-12-17
-CVE-2026-121522 until=2026-12-17
-CVE-2024-21626 until=2026-12-17
-CVE-2024-45310 until=2026-12-17
-CVE-2025-31133 until=2026-12-17
-CVE-2025-52565 until=2026-12-17
-CVE-2025-52881 until=2026-12-17
-CVE-2026-119101 until=2026-12-17
-CVE-2026-41579 until=2026-12-17
-CVE-2022-3248 until=2026-12-17
-CVE-2026-5160 until=2026-12-17
-CVE-2026-128085 until=2026-12-17
-CVE-2026-119591 until=2026-12-17
 CVE-2026-97044 until=2027-01-15 # golang.org/x/net@v0.63.0 since=2026-12-16
 CVE-2026-97047 until=2027-01-15 # golang.org/x/net@v0.63.0 since=2026-12-16
 CVE-2026-124275 until=2027-01-15 # k8s.io/client-go@v0.37.2 since=2026-12-16
 CVE-2026-126533 until=2027-01-15 # k8s.io/client-go@v0.37.2 since=2026-12-16
 CVE-2026-152870 until=2027-01-15 # github.com/russellhaering/gosaml2@v0.12.0 since=2026-12-16
+CVE-2026-162188 until=2027-01-29 # go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0 since=2026-12-30
+CVE-2026-162186 until=2027-01-29 # go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0 since=2026-12-30
+CVE-2026-162195 until=2027-01-29 # go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.47.0 since=2026-12-30
